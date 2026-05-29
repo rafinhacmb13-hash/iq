@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SR Trading Dashboard Pro & Anti-Martingale V5</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body { background-color: #060809; color: #e1e4e6; font-family: 'Inter', sans-serif; }
+        .glass-card { background: rgba(19, 23, 34, 0.95); border: 1px solid #222632; border-radius: 14px; padding: 16px; transition: all 0.3s ease; }
+        .alert-flash { border-color: #10b981 !important; box-shadow: 0 0 25px rgba(16, 185, 129, 0.25); }
+        .title { font-weight: 600; font-size: 13px; color: #9ca3af; text-transform: uppercase; letter-spacing: 0.05em; }
+        .value { font-weight: 700; font-size: 20px; }
+        .good { color: #10b981; }
+        .warn { color: #f59e0b; }
+        .bad { color: #ef4444; }
+    </style>
+</head>
+<body class="p-3 md:p-6">
+
+    <div class="max-w-[1700px] mx-auto space-y-6">
+        
+        <header id="mainHeader" class="flex flex-col lg:flex-row justify-between items-start lg:items-center glass-card gap-4">
+            <div>
+                <h1 class="text-2xl font-bold text-emerald-400 flex items-center gap-2">
+                    <span class="h-2 w-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                    SR TRADING DASHBOARD PRO
+                </h1>
+                <p class="text-xs text-gray-400 mt-1">Disciplina • Execução • Consistência | Monitor de Confluência Mão Fixa & Soros (Sem Martingale)</p>
+            </div>
+            
+            <div class="flex flex-wrap gap-4 items-center bg-slate-900/80 p-3 rounded-lg border border-slate-800 w-full lg:w-auto">
+                <span class="text-xs font-bold text-slate-400 uppercase tracking-wider">Checklist Obrigatório:</span>
+                <label class="flex items-center gap-1.5 text-xs cursor-pointer text-gray-300">
+                    <input type="checkbox" id="chk1" onchange="update()" class="rounded accent-emerald-500 w-4 h-4"> Zona Marcada (SR) / Tendência
+                </label>
+                <label class="flex items-center gap-1.5 text-xs cursor-pointer text-gray-300">
+                    <input type="checkbox" id="chk2" onchange="update()" class="rounded accent-emerald-500 w-4 h-4"> Rejeição (Pavio/Falha)
+                </label>
+                <label class="flex items-center gap-1.5 text-xs cursor-pointer text-gray-300">
+                    <input type="checkbox" id="chk3" onchange="update()" class="rounded accent-emerald-500 w-4 h-4"> Fora do Meio / Correlação Alinhada
+                </label>
+                <div class="px-3 py-1 rounded bg-slate-950 text-xs font-bold border border-slate-800">
+                    Fator Confiança: <span id="scoreValue" class="text-red-400">0%</span>
+                </div>
+            </div>
+        </header>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div class="glass-card">
+                <div class="title">STATUS SESSÃO</div>
+                <div id="status" class="value bad">NÃO OPERAR</div>
+                <div id="reason" class="text-xs text-gray-400 mt-1">Checklist incompleto</div>
+            </div>
+
+            <div class="glass-card">
+                <div class="title">HORÁRIO ATUAL</div>
+                <div id="hora" class="value text-slate-200">--:--:--</div>
+                <div class="text-xs text-gray-400 mt-1">Horário de Brasília</div>
+            </div>
+
+            <div class="glass-card">
+                <div class="title">LIMITE DE TRADES</div>
+                <div class="value text-slate-200"><span id="tradesCount">0</span> / 8</div>
+                <div class="text-xs text-gray-400 mt-1">Meta máxima de cliques diários</div>
+            </div>
+
+            <div class="glass-card">
+                <div class="title">MODO OPERACIONAL</div>
+                <div class="value good">SUPORTE / RESISTÊNCIA</div>
+                <div class="text-xs text-gray-400 mt-1">Mão Fixa & Alavancagem Soros</div>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div class="glass-card">
+                <div class="title mb-2">DIRETRIZ DE HORÁRIOS</div>
+                <ul class="text-sm space-y-1">
+                    <li class="good">🟢 14h – 16h → FOCO TOTAL (Operacional Ativo)</li>
+                    <li class="warn">🟡 11h / 21h → OPCIONAL (Sessões Secundárias)</li>
+                    <li class="bad">🔴 Restante do dia → EVITAR / PROIBIDO</li>
+                </ul>
+            </div>
+
+            <div class="glass-card">
+                <div class="title mb-2">FILTRO DE ATIVOS</div>
+                <div class="grid grid-cols-2 gap-2 text-sm">
+                    <ul class="space-y-1">
+                        <li class="good">🟢 XAUUSD (PRINCIPAL)</li>
+                        <li class="good">🟢 EURO INDEX (Bússola)</li>
+                    </ul>
+                    <ul class="space-y-1">
+                        <li class="warn">🟡 USDJPY (15h / 21h)</li>
+                        <li class="bad">🔴 EURUSD (PROIBIDO NO APP 1)</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+            
+            <div class="glass-card p-3 flex flex-col space-y-3">
+                <div class="flex justify-between items-center px-1">
+                    <span class="text-sm font-bold text-amber-400">XAU / USD (Ouro)</span>
+                    <span class="text-[10px] bg-amber-950 text-amber-400 px-2 py-0.5 rounded border border-amber-900 font-mono">ALTA VOLATILIDADE</span>
+                </div>
+                <div class="h-[200px] rounded overflow-hidden">
+                    <div class="tradingview-widget-container h-full">
+                        <div class="tradingview-widget-container__widget h-full"></div>
+                        <script type="text/javascript" src="https://s3.tradingview.com/external-embedding/embed-widget-mini-symbol-overview.js" async>
+                        {"symbol": "OANDA:XAUUSD", "width": "100%", "height": "100%", "locale": "br", "dateRange": "1d", "colorTheme": "dark", "trendLineColor": "#fbbf24", "underLineColor": "rgba(251,191,36,0.2)", "isTransparent": true}
+                        </script>
+                    </div>
+                </div>
+                <div class="h-[220px] rounded overflow-hidden bg-slate-900/40">
+                    <div class="tradingview-widget-container h-full">
+                        <div class="tradingview-widget-container__widget h-full"></div>
+                        <script type="text/javascript" src="https://s3.tradingview.com/external-embedding/embed-widget-technical-analysis.js" async>
+                        {"interval": "1m", "width": "100%", "height": "100%", "symbol": "OANDA:XAUUSD", "showIntervalTabs": false, "displayMode": "single", "locale": "br", "colorTheme": "dark"}
+                        </script>
+                    </div>
+                </div>
+            </div>
+
+            <div class="glass-card p-3 flex flex-col space-y-3">
+                <div class="flex justify-between items-center px-1">
+                    <span class="text-sm font-bold text-cyan-400">EURO INDEX (EXY)</span>
+                    <span class="text-[10px] bg-cyan-950 text-cyan-400 px-2 py-0.5 rounded border border-cyan-900 font-mono">BÚSSOLA DO MERCADO</span>
+                </div>
+                <div class="h-[200px] rounded overflow-hidden">
+                    <div class="tradingview-widget-container h-full">
+                        <div class="tradingview-widget-container__widget h-full"></div>
+                        <script type="text/javascript" src="https://s3.tradingview.com/external-embedding/embed-widget-mini-symbol-overview.js" async>
+                        {"symbol": "TVC:EXY", "width": "100%", "height": "100%", "locale": "br", "dateRange": "1d", "colorTheme": "dark", "trendLineColor": "#22d3ee", "underLineColor": "rgba(34,211,238,0.2)", "isTransparent": true}
+                        </script>
+                    </div>
+                </div>
+                <div class="h-[220px] rounded overflow-hidden bg-slate-900/40">
+                    <div class="tradingview-widget-container h-full">
+                        <div class="tradingview-widget-container__widget h-full"></div>
+                        <script type="text/javascript" src="https://s3.tradingview.com/external-embedding/embed-widget-technical-analysis.js" async>
+                        {"interval": "1m", "width": "100%", "height": "100%", "symbol": "TVC:EXY", "showIntervalTabs": false, "displayMode": "single", "locale": "br", "colorTheme": "dark"}
+                        </script>
+                    </div>
+                </div>
+            </div>
+
+            <div class="glass-card p-3 flex flex-col space-y-3">
+                <div class="flex justify-between items-center px-1">
+                    <span class="text-sm font-bold text-indigo-400">USD / JPY</span>
+                    <span class="text-[10px] bg-indigo-950 text-indigo-400 px-2 py-0.5 rounded border border-indigo-900 font-mono">CORRELAÇÃO INVERSA</span>
+                </div>
+                <div class="h-[200px] rounded overflow-hidden">
+                    <div class="tradingview-widget-container h-full">
+                        <div class="tradingview-widget-container__widget h-full"></div>
+                        <script type="text/javascript" src="https://s3.tradingview.com/external-embedding/embed-widget-mini-symbol-overview.js" async>
+                        {"symbol": "FX:USDJPY", "width": "100%", "height": "100%", "locale": "br", "dateRange": "1d", "colorTheme": "dark", "trendLineColor": "#6366f1", "underLineColor": "rgba(99,102,241,0.2)", "isTransparent": true}
+                        </script>
+                    </div>
+                </div>
+                <div class="h-[220px] rounded overflow-hidden bg-slate-900/40">
+                    <div class="tradingview-widget-container h-full">
+                        <div class="tradingview-widget-container__widget h-full"></div>
+                        <script type="text/javascript" src="https://s3.tradingview.com/external-embedding/embed-widget-technical-analysis.js" async>
+                        {"interval": "1m", "width": "100%", "height": "100%", "symbol": "FX:USDJPY", "showIntervalTabs": false, "displayMode": "single", "locale": "br", "colorTheme": "dark"}
+                        </script>
+                    </div>
+                </div>
+            </div>
+
+            <div class="glass-card p-3 flex flex-col space-y-3">
+                <div class="flex justify-between items-center px-1">
+                    <span class="text-sm font-bold text-emerald-400">EUR / USD</span>
+                    <span class="text-[10px] bg-emerald-950 text-emerald-400 px-2 py-0.5 rounded border border-emerald-900 font-mono">FILTRAR SE OPERÁVEL</span>
+                </div>
+                <div class="h-[200px] rounded overflow-hidden">
+                    <div class="tradingview-widget-container h-full">
+                        <div class="tradingview-widget-container__widget h-full"></div>
+                        <script type="text/javascript" src="https://s3.tradingview.com/external-embedding/embed-widget-mini-symbol-overview.js" async>
+                        {"symbol": "FX:EURUSD", "width": "100%", "height": "100%", "locale": "br", "dateRange": "1d", "colorTheme": "dark", "trendLineColor": "#10b981", "underLineColor": "rgba(16,185,129,0.2)", "isTransparent": true}
+                        </script>
+                    </div>
+                </div>
+                <div class="h-[220px] rounded overflow-hidden bg-slate-900/40">
+                    <div class="tradingview-widget-container h-full">
+                        <div class="tradingview-widget-container__widget h-full"></div>
+                        <script type="text/javascript" src="https://s3.tradingview.com/external-embedding/embed-widget-technical-analysis.js" async>
+                        {"interval": "1m", "width": "100%", "height": "100%", "symbol": "FX:EURUSD", "showIntervalTabs": false, "displayMode": "single", "locale": "br", "colorTheme": "dark"}
+                        </script>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+        <div class="grid grid-cols-1 xl:grid-cols-3 gap-4">
+            
+            <div class="glass-card flex flex-col justify-between space-y-4">
+                <div>
+                    <h3 class="text-sm font-bold text-emerald-400 flex items-center gap-1 mb-2">📊 Gestão de Banca Dinâmica</h3>
+                    <div class="grid grid-cols-3 gap-2">
+                        <div>
+                            <label class="text-[10px] text-gray-400 uppercase font-semibold">Banca Total ($)</label>
+                            <input type="number" id="bancaTotal" value="1000" oninput="runAdvancedMath()" class="w-full bg-slate-900 border border-slate-800 rounded p-1.5 text-xs text-white outline-none focus:border-emerald-500">
+                        </div>
+                        <div>
+                            <label class="text-[10px] text-gray-400 uppercase font-semibold">Risco Máx (%)</label>
+                            <input type="number" id="riscoPorcentagem" value="2" oninput="runAdvancedMath()" class="w-full bg-slate-900 border border-slate-800 rounded p-1.5 text-xs text-white outline-none focus:border-emerald-500">
+                        </div>
+                        <div>
+                            <label class="text-[10px] text-gray-400 uppercase font-semibold">Payout (%)</label>
+                            <input type="number" id="inputPayout" value="85" oninput="runAdvancedMath()" class="w-full bg-slate-900 border border-slate-800 rounded p-1.5 text-xs text-white outline-none focus:border-emerald-500">
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="p-3 bg-slate-950/80 rounded border border-slate-900 text-xs font-mono space-y-2">
+                    <div class="flex justify-between"><span>Valor por Clique (Mão Fixa):</span><span id="calcClique" class="text-white font-bold">$20.00</span></div>
+                    <div class="flex justify-between text-emerald-400"><span>Lucro por Acerto:</span><span id="calcLucro" class="font-bold">+$17.00</span></div>
+                    <div class="flex justify-between border-t border-slate-800/60 pt-1.5 text-cyan-400"><span>Soros Nível 1 (Mão + Lucro):</span><span id="calcSoros1" class="font-bold">$37.00</span></div>
+                    <div class="flex justify-between text-cyan-300"><span>Soros Nível 2 (Alavancagem Máx):</span><span id="calcSoros2" class="font-bold">$68.45</span></div>
+                    <div class="flex justify-between border-t border-slate-800/60 pt-1.5 text-rose-400 font-bold"><span>Stop Loss Diário Sugerido (3 L):</span><span id="calcStop" class="font-bold">-$60.00</span></div>
+                </div>
+            </div>
+
+            <div class="glass-card flex flex-col justify-between space-y-3">
+                <div>
+                    <h3 class="text-sm font-bold text-slate-300 mb-1">📈 Diário & Contador da Sessão</h3>
+                    <p class="text-[11px] text-gray-400 mb-3">Registre suas operações abaixo. O painel bloqueará ao atingir 8 trades.</p>
+                    
+                    <div class="flex gap-2 mb-3">
+                        <button onclick="addSessionLog('WIN')" class="flex-1 bg-emerald-950 hover:bg-emerald-900 text-emerald-400 border border-emerald-800 text-xs py-2 rounded font-bold transition-colors cursor-pointer">➕ REGISTRAR WIN</button>
+                        <button onclick="addSessionLog('LOSS')" class="flex-1 bg-rose-950 hover:bg-rose-900 text-rose-400 border border-rose-800 text-xs py-2 rounded font-bold transition-colors cursor-pointer">➖ REGISTRAR LOSS</button>
+                    </div>
+                </div>
+                
+                <div id="logContainer" class="flex-grow max-h-[105px] overflow-y-auto text-[11px] font-mono space-y-1 bg-slate-950 p-2 rounded border border-slate-900 text-slate-400">
+                    <span id="emptyLogText" class="text-slate-500 italic block text-center py-2">Nenhum trade realizado nesta sessão.</span>
+                </div>
+
+                <div class="flex gap-2 pt-1 border-t border-slate-800/50">
+                    <button onclick="resetTrades()" class="w-full bg-red-900/40 hover:bg-red-900/60 text-red-400 border border-red-800/60 text-xs py-1 rounded transition-colors">Resetar Estatísticas</button>
+                </div>
+            </div>
+
+            <div class="glass-card flex flex-col h-[220px]">
+                <h3 class="text-sm font-bold text-amber-400 mb-2">📅 Notícias Econômicas Importantes</h3>
+                <div class="w-full flex-grow rounded overflow-hidden bg-slate-900/50">
+                    <div class="tradingview-widget-container h-full">
+                        <div class="tradingview-widget-container__widget h-full"></div>
+                        <script type="text/javascript" src="https://s3.tradingview.com/external-embedding/embed-widget-events.js" async>
+                        {"colorTheme": "dark", "isTransparent": true, "width": "100%", "height": "100%", "locale": "br", "importanceFilter": "-1,0,1"}
+                        </script>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <script>
+        let trades = 0;
+
+        function getHour() {
+            return new Date().getHours();
+        }
+
+        function updateClock() {
+            document.getElementById("hora").innerText = new Date().toLocaleTimeString("pt-BR");
+        }
+
+        function isMain() {
+            let h = getHour();
+            return h >= 14 && h < 16;
+        }
+
+        function isOptional() {
+            let h = getHour();
+            return h == 11 || h == 21;
+        }
+
+        function update() {
+            // Lógica do Checklist / Fator de Confiança
+            let chk1 = document.getElementById('chk1').checked;
+            let chk2 = document.getElementById('chk2').checked;
+            let chk3 = document.getElementById('chk3').checked;
+            
+            let activeGatilhos = 0;
+            if(chk1) activeGatilhos++;
+            if(chk2) activeGatilhos++;
+            if(chk3) activeGatilhos++;
+
+            const scoreValue = document.getElementById('scoreValue');
+            const header = document.getElementById('mainHeader');
+            let valid = (activeGatilhos === 3);
+
+            // Atualiza UI do Fator Confiança
+            if(activeGatilhos === 0) { 
+                scoreValue.innerText = "0%"; scoreValue.className = "text-red-500"; header.classList.remove('alert-flash'); 
+            } else if(activeGatilhos === 1) { 
+                scoreValue.innerText = "33% (Evite)"; scoreValue.className = "text-amber-500"; header.classList.remove('alert-flash'); 
+            } else if(activeGatilhos === 2) { 
+                scoreValue.innerText = "66% (Aguarde)"; scoreValue.className = "text-yellow-400"; header.classList.remove('alert-flash'); 
+            } else if(activeGatilhos === 3) { 
+                scoreValue.innerText = "100% CONFLUÊNCIA"; scoreValue.className = "text-emerald-400 font-bold animate-pulse"; 
+                header.classList.add('alert-flash');
+            }
+
+            // Lógica de Status Operacional
+            let status = document.getElementById("status");
+            let reason = document.getElementById("reason");
+
+            if (trades >= 8) {
+                status.innerText = "BLOQUEADO";
+                status.className = "value bad";
+                reason.innerText = "Limite diário atingido (8 trades)";
+                return;
+            }
+
+            if (!valid) {
+                status.innerText = "AGUARDAR";
+                status.className = "value warn";
+                reason.innerText = "Checklist incompleto (Abaixo de 100%)";
+                return;
+            }
+
+            if (isMain()) {
+                status.innerText = "PODE OPERAR";
+                status.className = "value good";
+                reason.innerText = "SR + Horário Ideal (14h-16h)";
+            } else if (isOptional()) {
+                status.innerText = "CUIDADO";
+                status.className = "value warn";
+                reason.innerText = "Horário Secundário";
+            } else {
+                status.innerText = "NÃO OPERAR";
+                status.className = "value bad";
+                reason.innerText = "Fora do Horário Permitido";
+            }
+        }
+
+        // Adicionar Trade integrado com o Diário do Usuário
+        function addSessionLog(type) {
+            if (trades >= 8) {
+                update();
+                return;
+            }
+
+            trades++;
+            document.getElementById("tradesCount").innerText = trades;
+            
+            const container = document.getElementById('logContainer');
+            const emptyText = document.getElementById('emptyLogText');
+            if (emptyText) emptyText.remove();
+            
+            const timestamp = new Date().toLocaleTimeString('pt-BR', {hour: '2-digit', minute:'2-digit', second:'2-digit'});
+            const item = document.createElement('div');
+            
+            if(type === 'WIN') {
+                item.className = "text-emerald-400 flex justify-between border-b border-slate-900 py-0.5";
+                item.innerHTML = `<span>🟢 Trade #${trades}: WIN</span> <span>${timestamp}</span>`;
+            } else {
+                item.className = "text-rose-400 flex justify-between border-b border-slate-900 py-0.5";
+                item.innerHTML = `<span>🔴 Trade #${trades}: LOSS</span> <span>${timestamp}</span>`;
+            }
+            container.prepend(item);
+            update();
+        }
+
+        function resetTrades() {
+            trades = 0;
+            document.getElementById("tradesCount").innerText = trades;
+            document.getElementById('logContainer').innerHTML = '<span id="emptyLogText" class="text-slate-500 italic block text-center py-2">Nenhum trade realizado nesta sessão.</span>';
+            
+            // Desmarcar Checkboxes
+            document.getElementById('chk1').checked = false;
+            document.getElementById('chk2').checked = false;
+            document.getElementById('chk3').checked = false;
+            
+            update();
+        }
+
+        // Lógica Matemática de Gestão Dinâmica
+        function runAdvancedMath() {
+            const banca = parseFloat(document.getElementById('bancaTotal').value) || 0;
+            const riscoPorc = parseFloat(document.getElementById('riscoPorcentagem').value) || 0;
+            const payout = parseFloat(document.getElementById('inputPayout').value) || 0;
+
+            const cliqueVal = banca * (riscoPorc / 100);
+            const lucroVal = cliqueVal * (payout / 100);
+            
+            const soros1 = cliqueVal + lucroVal;
+            const soros2 = soros1 + (soros1 * (payout / 100));
+            
+            const stopDiario = cliqueVal * 3;
+
+            document.getElementById('calcClique').innerText = `$${cliqueVal.toFixed(2)}`;
+            document.getElementById('calcLucro').innerText = `+$${lucroVal.toFixed(2)}`;
+            document.getElementById('calcSoros1').innerText = `$${soros1.toFixed(2)}`;
+            document.getElementById('calcSoros2').innerText = `$${soros2.toFixed(2)}`;
+            document.getElementById('calcStop').innerText = `-$${stopDiario.toFixed(2)}`;
+        }
+
+        // Inicializadores
+        window.onload = function() {
+            runAdvancedMath();
+            updateClock();
+            update();
+        };
+
+        setInterval(updateClock, 1000);
+        setInterval(update, 5000); // Atualiza validação de horário a cada 5s para economizar processamento
+    </script>
+</body>
+</html>
